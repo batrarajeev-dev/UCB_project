@@ -102,11 +102,11 @@ Based on these findings, coupon delivery can be focused on the segments most lik
 ├── data/
 │   └── coupons.csv                             # Raw dataset from UCI repository
 ├── images/                                     # Plots generated from the EDA
-│   ├── CouponAccpetanceandrejectionoverall.png
-│   ├── Coupon_Type_distribution.png
-│   ├── Coupon_accepted_by_population.png
-│   ├── Analysis_under_and_over_25.png
-│   ├── Analysis_across_groups.png
+│   ├── CouponAccpetanceandrejectionoverall_updated.png
+│   ├── Coupon_Type_distribution_updated.png
+│   ├── Coupon_accepted_by_Occupation.png
+│   ├── BarCoupon1.png
+│   ├── BarCoupon2.png
 │   └── Coffee_House_acceptance.png
 ├── prompt.ipynb                                # Main Jupyter Notebook containing analysis
 └── README.md                                   # Project documentation and summary report
