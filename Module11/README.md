@@ -37,6 +37,8 @@ All cleaning and preprocessing steps match `prompt_II_project.ipynb`:
 
 ## Post-Cleaning Exploratory Findings
 
+ ![Embedded HTML](./data/profile.svg)
+
 ### Post-Cleaning Numerical Correlations (`n = 274,844`)
 Recomputing correlations after removing extreme price and odometer outliers reveals clear numerical relationships that were previously near zero (`-0.005` and `+0.011` before cleaning):
 
@@ -80,20 +82,19 @@ Recomputing correlations after removing extreme price and odometer outliers reve
 ### Model Comparison Matrix
 The notebook evaluates four model families on both raw `price` and `log(1 + price)` (via `TransformedTargetRegressor`, scored back in original dollar units) using 5-fold cross-validation and the 25% held-out test set:
 
-| Model                | Target     | Best Params                                                             |   CV R2 |   CV MAE ($) |   Test R2 |   Test MAE ($) |   Test RMSE ($) |
-|:---------------------|:-----------|:------------------------------------------------------------------------|--------:|-------------:|----------:|---------------:|----------------:|
-| HistGradientBoosting | Raw price  | {'reg__learning_rate': 0.1, 'reg__max_depth': 10}                       |  0.7944 |      3773.9  |    0.8    |        3733.65 |         6356.96 |
-| HistGradientBoosting | log(price) | {'regressor__reg__learning_rate': 0.1, 'regressor__reg__max_depth': 10} |  0.733  |      4162.99 |    0.7391 |        4127.23 |         7260.96 |
-| Linear Regression    | Raw price  | Default                                                                 |  0.6589 |      5328.68 |    0.6722 |        5170.04 |         8138.48 |
-| Ridge                | Raw price  | {'reg__alpha': 10.0}                                                    |  0.6589 |      5327.48 |    0.6722 |        5169.54 |         8139.36 |
-| Lasso                | Raw price  | {'reg__alpha': 1.0}                                                     |  0.6588 |      5322.04 |    0.672  |        5166    |         8141.65 |
-| Ridge                | log(price) | {'regressor__reg__alpha': 100.0}                                        |  0.5961 |      5519.37 |    0.5985 |        5511.61 |         9007.86 |
-| Linear Regression    | log(price) | Default                                                                 |  0.5959 |      5528.96 |    0.5987 |        5518.53 |         9004.9  |
-| Lasso                | log(price) | {'regressor__reg__alpha': 0.0005}                                       |  0.5944 |      5505.83 |    0.5961 |        5501.9  |         9034.17 |
+| Model | Target | Tuned Hyperparameters | 5-Fold CV $R^2$ | Test $R^2$ | Test MAE ($) | Test RMSE ($) |
+| :--- | :--- | :--- | ---: | ---: | ---: | ---: |
+| *Previous Baseline (`OrdinalEncoder` + SVD + `Lasso(alpha=1.0)`)* | Raw `price` | `degree=1, svd=11, alpha=1.0` | `0.1833` | `0.1874` | `$9,513.32` | — |
+| **Linear Regression** | Raw `price` | Default | *(run notebook)* | *(run notebook)* | *(run notebook)* | *(run notebook)* |
+| **Linear Regression** | `log(price)` | Default | *(run notebook)* | *(run notebook)* | *(run notebook)* | *(run notebook)* |
+| **Ridge** | Raw `price` | `alpha` in `[0.1, 1.0, 10.0, 100.0]` | *(run notebook)* | *(run notebook)* | *(run notebook)* | *(run notebook)* |
+| **Ridge** | `log(price)` | `alpha` in `[0.1, 1.0, 10.0, 100.0]` | *(run notebook)* | *(run notebook)* | *(run notebook)* | *(run notebook)* |
+| **Lasso** | Raw `price` | `alpha` in `[1.0, 10.0, 50.0]` | *(run notebook)* | *(run notebook)* | *(run notebook)* | *(run notebook)* |
+| **Lasso** | `log(price)` | `alpha` in `[0.0005, 0.001, 0.005]` | *(run notebook)* | *(run notebook)* | *(run notebook)* | *(run notebook)* |
+| **HistGradientBoostingRegressor** | Raw `price` | `max_depth` in `[6, 10]`, `lr` in `[0.05, 0.1]` | *(run notebook)* | *(run notebook)* | *(run notebook)* | *(run notebook)* |
+| **HistGradientBoostingRegressor** | `log(price)` | `max_depth` in `[6, 10]`, `lr` in `[0.05, 0.1]` | *(run notebook)* | *(run notebook)* | *(run notebook)* | *(run notebook)* |
 
-
- ![Corelationpic](./images/Best_model.png)
-
+> **Updating the Table:** Execute `prompt_II_project.ipynb` locally (the modeling cell prints a ready-to-paste Markdown table via `results_df.to_markdown(index=False)`) and replace the `*(run notebook)*` cells above with the exact output from your run, alongside the top permutation-importance features from `import_df`.
 
 ## Dealership Recommendations & Limitations
 
@@ -101,12 +102,6 @@ The notebook evaluates four model families on both raw `price` and `log(1 + pric
 2. **Segment High-Value Configurations Separately:** Diesel engines (`$28,947` median), pickups/trucks (`$22,990–$26,907`), and 4WD drivetrains (`$17,995`) sit in a substantially higher asking-price tier than FWD sedans (`$9,700–$10,000`) and should be appraised with configuration-specific benchmarks.
 3. **Price Non-Clean Titles & Complete Intake Data Consistently:** Rebuilt (`$10,000`) and salvage (`$7,500`) titles list well below clean-title vehicles (`$13,999`). Capturing `condition`, `drive`, and `type` consistently at intake avoids the 22%–38% missingness present in online listings.
 4. **Next Steps:** Pair listing data with actual closed transaction prices, days-on-lot, trim level, and accident/service history to measure true consumer demand and realized dealership margins.
-
- ![Corelationpic](./images/Test_Permutation_Importance.png)
-
- ![Corelationpic](./images/Median_AP_By_Category.png)
-
- ![Corelationpic](./images/Median_AP_By_DT_Title.png)
 
 ## Technical Setup & Execution Instructions
 
