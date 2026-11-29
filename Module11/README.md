@@ -1,143 +1,127 @@
-## Project Overview & Analysis
+# What Drives the Price of a Car?
 
-  ![Project pic](./images/kurt.jpeg)
 
-This data science project focuses on analyzing an industry dataset using the CRISP-DM framework to determine what factors drive the price of used cars and providing evidence-based strategy recommendations to a used car dealership.The complete walkthrough, modeling iterations, analysis, and recommendations have been summarized in the interactive documentation file below.Ready Documentation ArtifactYour README.md file has been compiled and formatted into a highly polished, presentation-ready document.[file-tag: used_car_price_analysis_readme.md]Interactive Markdown PreviewMarkdown# What Drives the Price of a Car? 🚗💨
 
-### An End-to-End CRISP-DM Exploratory Analysis and Explanatory Predictive Modeling Framework
+## Project Overview
 
----
+This project applies the **CRISP-DM** framework to a Kaggle dataset of **426,880** used-car online listings (`data/vehicles.csv`, downsampled from 3 million records) to identify what factors drive **used-car asking prices** and provide data-grounded inventory and pricing recommendations to a used-car dealership.
 
-## 📌 Project Overview & Strategy Brief
-The goal of this project is to model and understand the critical variables influencing used car transactions and identify structural economic drivers that command market premiums or generate depreciation curves.
+> **Important Scope Note:** The dataset records **listed asking prices** rather than finalized sale prices. All price-driver insights reflect what sellers ask for vehicles with given attributes rather than confirmed transaction prices or sales velocity.
 
-By translating the core business question **"What factors drive used car prices?"** into a rigorous explanatory machine learning problem, we evaluate a dataset of 426,000 car records (downsampled from a population of 3 million for analytical and performance optimization) to deliver clear, data-driven recommendations to a vehicle reseller client looking to optimize inventory acquisitions and valuation margins.
-
----
-
-## 📐 The CRISP-DM Process Framework
+## The CRISP-DM Framework
 
 
   ![CRISP-DM pic](./images/crisp.png)
 
 ### 1. Business Understanding
-* **Business Framing:** Identify what components and attributes consumers value in a used vehicle, allowing a dealership to adjust acquisition strategies, avoid over-paying for depreciated configurations, and maximize throughput speed.
-* **Data Task Translation:** This is framed as a supervised regression task. The price of a used vehicle is modeled as a continuous target variable $Y = f(X)$, quantified against a feature matrix $X$ encompassing vehicle manufacture year, manufacturer, model, physical condition, cylinder configurations, odometer mileage, title registration status, drivetrain configuration, regional markets, and exterior colors.
+- **Business Goal:** Help a used-car dealership understand which vehicle attributes (mileage, model year, body type, drivetrain, fuel type, title status, condition, manufacturer, and model) command higher or lower asking prices so it can appraise and price inventory more accurately.
+- **Data Task Framing:** Supervised regression modeling where asking `price` is the continuous target variable, evaluated across multiple model families and both raw `price` and `log(price)` targets using 5-fold cross-validation and a held-out test set ($R^2$, MAE, and RMSE), paired with test-set permutation importance for interpretability.
 
 ### 2. Data Understanding
-* **The Dataset:** Comprises 426,880 unique records across 18 descriptive features (`id`, `region`, `price`, `year`, `manufacturer`, `model`, `condition`, `cylinders`, `fuel`, `odometer`, `title_status`, `transmission`, `VIN`, `drive`, `size`, `type`, `paint_color`, `state`).
-* **Data Profiling Insights:** * **Imbalance Issues:** `condition` is highly imbalanced with clean or standard values dominating over 52.6% of the distributed records.
-    * **High Feature Correlation:** Strong structural correlations were established through heatmaps between the `price`, `odometer` values, and the asset `year` (vehicle age).
+- **Raw Dataset:** 426,880 rows and 18 columns (`id`, `region`, `price`, `year`, `manufacturer`, `model`, `condition`, `cylinders`, `fuel`, `odometer`, `title_status`, `transmission`, `VIN`, `drive`, `size`, `type`, `paint_color`, `state`).
+- **Key Data Quality Findings:**
+  - **Zero-price listings:** 32,895 rows have `price == 0`.
+  - **High-missingness columns (after removing `$0` listings, 393,985 rows):** `size` (71.8%), `cylinders` (40.7%), `VIN` (38.6%), `condition` (38.4%), `drive` (30.5%), `paint_color` (30.5%), and `type` (21.8%).
+  - **Extreme outliers:** Raw asking prices range up to multi-billion-dollar entry errors, and odometer readings exceed 1,000,000 miles in hundreds of listings, masking linear correlations until cleaned.
 
----
+## Data Preparation & Cleaning Pipeline
 
-## 📊 Pipeline Processing & Data Engineering
-To clean the data for stable modeling, the following structural transformations were implemented in a systematic preprocessing execution pipeline:
+All cleaning and preprocessing steps match `prompt_II_project.ipynb`:
 
-[Raw CSV Input] ➔ [Drop Irrelevant Features (id, VIN)] ➔ [Target Odometer/Price Outlier Filtering]➔ [Imputation Strategy] ➔ [ColumnTransformer Pipeline] ➔ [StandardScaler]➔ [Model Fitting (Lasso/Ridge)]
-1.  **Feature Elimination:** Removed unique string constants and identifiers that offer zero predictive capability (`id`, `VIN`).
-2.  **Outlier Mitigation:** Filtered extreme erroneous values in `price` (e.g., listings at \$0 or multiple billions) and `odometer` readings over 1,000,000 miles to prevent gradient distortion during model updates.
-3.  **Missing Value Strategy:** Handled non-random structural omissions within categorical types using localized mode substitution and media imputation across missing rows.
-4.  **Feature Encoding Automation:** Built an adaptive, high-cardinality `ColumnTransformer` architecture utilizing `TargetEncoder` on non-numeric strings to compress high-dimensional structures safely without introducing sparse binary matrix issues.
-5.  **Scaling Transformation:** Applied `StandardScaler` to ensure coordinate parity across different scales (e.g., comparing year intervals against odometer intervals).
+1. **Column Removal:** Dropped identifier, redundant, and heavily missing columns (`VIN`, `id`, `region`, `cylinders`, `paint_color`, `size`), retaining 12 columns (`price` + 11 predictors).
+2. **Integrity Filtering & Deduplication:** Removed `price == 0` listings (32,895 rows), impossible records (`year < 1948` with `automatic` transmission), and exact duplicates, reducing the dataset to **278,169** rows.
+3. **Missing-Value Handling (Avoiding Mode Distortion & Leakage):**
+   - Assigned `"unknown"` to missing categorical values (`condition`, `drive`, `type`, `manufacturer`, `model`, `fuel`, `title_status`, `transmission`) rather than filling 22%–38% missingness with the mode.
+   - Left remaining numerical missing values (`year`: 845 rows; `odometer`: 1,343 rows) to be imputed via `SimpleImputer(strategy="median")` **inside** the modeling pipeline on training data only.
+4. **Outlier Filtering (Applied Before Correlation Analysis):** Filtered to `$100 < price < $100,000` and `0 <= odometer <= 500,000` miles (retaining rows with `NaN` odometer for pipeline imputation), yielding **274,844** cleaned listings (median asking price **$13,950**, mean **$17,584**, IQR `$6,789–$25,240`).
 
----
+## Post-Cleaning Exploratory Findings
 
-## 🏎️ Statistical Diagnostics & Key Visualization Findings
+### Post-Cleaning Numerical Correlations (`n = 274,844`)
+Recomputing correlations after removing extreme price and odometer outliers reveals clear numerical relationships that were previously near zero (`-0.005` and `+0.011` before cleaning):
 
-The data engine uncovered several dominant trends that heavily influence vehicle resale evaluations:
+| Feature Pair | Pearson Correlation ($r$) |
+| :--- | ---: |
+| `price` vs. `odometer` | **-0.5045** |
+| `price` vs. `year` | **+0.3477** |
+| `year` vs. `odometer` | **-0.2891** |
+| `log(1 + price)` vs. `odometer` | **-0.4633** |
+| `log(1 + price)` vs. `year` | **+0.3340** |
 
-### Price Optimization vs. Odometer Mileage
 
-Vehicle Resale Price ($)
+  ![Corelationpic](./images/PC_Num_Corelation.png)
 
-  ![Price Vs Milage pic](./images/price_milage.png)
+### Key Drivers of Asking Price (Cleaned Dataset)
+- **Odometer Mileage:** Median asking price declines steeply from **$28,995** (`0–25k` mi) and **$24,995** (`25k–50k` mi) to **$15,000** (`50k–100k` mi) and **$8,995** (`100k–150k` mi), then flattens at **$6,100** (`150k–200k` mi) and **$5,200** (`200k–500k` mi).
+- **Model Year (Non-Linear):** Median asking price increases sharply across newer cohorts—**$4,995** (`2000–2005`), **$6,995** (`2006–2010`), **$13,995** (`2011–2015`), **$24,990** (`2016–2018`), and **$33,590** (`2019+`)—while pre-2000 listings (`<=1999`) rebound to **$7,000** due to classic/collector vehicles.
+- **Vehicle Type & Drivetrain:** `pickup` (**$26,907**) and `truck` (**$22,990**) listings have more than double the median asking price of `sedan` (**$10,000**) and `mini-van` (**$6,995**). `4wd` (**$17,995**) and `rwd` (**$16,500**) list well above `fwd` (**$9,700**); `"unknown"` drivetrain listings sit at **$13,000**.
+- **Fuel Type:** `diesel` listings command the highest median asking price (**$28,947**), followed by `electric` (**$20,545**), versus `gas` (**$12,000**) and `hybrid` (**$11,492**).
+- **Title Status & Condition:** `clean` title listings (**$13,999**) list significantly higher than `rebuilt` (**$10,000**), `salvage` (**$7,500**), `missing` (**$2,700**), and `parts only` (**$1,500**). Reported `new` (**$21,000**), `good` (**$16,990**), and `like new` (**$14,999**) listings sit far above `fair` (**$2,800**) and `salvage` (**$1,997**).
+- **Manufacturer (Price vs. Volume):** Among brands with at least 500 listings, luxury/EV and truck brands lead median asking prices (`tesla` **$37,990**, `porsche` **$29,950**, `alfa-romeo` **$28,990**, `ram` **$27,995**). High-volume listing brands (`ford` 44,484 listings at **$15,000**, `chevrolet` 34,815 at **$14,362**, `toyota` 22,583 at **$11,988**, `honda` 15,054 at **$8,577**) reflect broad inventory volume across ages and mileage rather than top asking prices.
 
-**Insight:** Mileage acts as a strong negative exponent to a vehicle's value. Resale values decline significantly as vehicles cross the 100,000-mile mark.
 
-### Market Distribution Dynamics
-* **Geographic Sales Concentration:** **California (CA)** ranks as the highest volume market within regional transactions, closely followed by industrial and urban distribution networks across Florida (FL) and New York (NY).
-* **Manufacturer Dominance:** **Ford (specifically the F-150 configuration series)** represents the single largest segment within commercial used vehicle availability, maintaining dominant transaction volume indexes across multiple decades of data.
-* **Import Structural Integrity:** Reliable Japanese platforms, led primarily by the **Honda Accord** and **Toyota Camry**, represent the top-performing non-domestic imports with exceptionally stable valuation curves.
+ ![Corelationpic](./images/AP_By_Year_n_Milage.png)
 
----
 
-## 🔬 Predictive Modeling Iterations & Results
-Multiple statistical and machine learning regression strategies were evaluated using a strict 70/30 training-to-testing dataset split.
+ ![Corelationpic](./images/Log_AP_By_Mfg.png)
 
-### Model Performance Comparison Matrix
-| Algorithm Selection | Regularization Parameters | Train Performance ($R^2$) | Test Performance ($R^2$) | Root Mean Squared Error (RMSE) |
-| :--- | :--- | :--- | :--- | :--- |
-| **Linear Regression** | N/A | 0.412 | 0.410 | High Variance / Baseline |
-| **Ridge Regression** | $\alpha = 1.0$ | 0.428 | 0.425 | Balanced Baseline |
-| **Lasso Regression** | $\alpha = 0.1$ | 0.441 | 0.439 | Minimum Sparsity Matrix |
-| **Hybrid Pipeline SVD** | Comp = 11, $\alpha = 0.5$ | **0.468** | **0.464** | **Optimal Error Profile** |
+ ![Corelationpic](./images/Log_AP_By_Condition.png)
 
-### Top Performing Model Selection
-The champion model utilized a custom machine learning architecture combining structural polynomial enhancements, feature reduction, and continuous regularization:
+  
+## Predictive Modeling Framework & Evaluation
 
-```python
-Pipeline(steps=[
-    ('poly', PolynomialFeatures(degree=1)),
-    ('svd', TruncatedSVD(n_components=11)),
-    ('regressor', Lasso(alpha=0.1))
-])
+### Train/Test Split & Leakage-Free Preprocessing
+- **Split:** 75% training / 25% test (`random_state=42`), performed **before** any imputation, encoding, or scaling.
+- **Preprocessing (`ColumnTransformer`, fitted on training folds only):**
+  - **Numerical (`year`, `odometer`):** `SimpleImputer(strategy="median")` + `StandardScaler()`.
+  - **Low/Medium-Cardinality Categoricals (`manufacturer`, `condition`, `fuel`, `title_status`, `transmission`, `drive`, `type`, `state`):** `OneHotEncoder(handle_unknown="ignore", min_frequency=50, sparse_output=False)`.
+  - **High-Cardinality Categorical (`model`):** `TargetEncoder(random_state=42)` inside the pipeline (using internal cross-fitting on training data only).
+
+### Model Comparison Matrix
+The notebook evaluates four model families on both raw `price` and `log(1 + price)` (via `TransformedTargetRegressor`, scored back in original dollar units) using 5-fold cross-validation and the 25% held-out test set:
+
+| Model                | Target     | Best Params                                                             |   CV R2 |   CV MAE ($) |   Test R2 |   Test MAE ($) |   Test RMSE ($) |
+|:---------------------|:-----------|:------------------------------------------------------------------------|--------:|-------------:|----------:|---------------:|----------------:|
+| HistGradientBoosting | Raw price  | {'reg__learning_rate': 0.1, 'reg__max_depth': 10}                       |  0.7944 |      3773.9  |    0.8    |        3733.65 |         6356.96 |
+| HistGradientBoosting | log(price) | {'regressor__reg__learning_rate': 0.1, 'regressor__reg__max_depth': 10} |  0.733  |      4162.99 |    0.7391 |        4127.23 |         7260.96 |
+| Linear Regression    | Raw price  | Default                                                                 |  0.6589 |      5328.68 |    0.6722 |        5170.04 |         8138.48 |
+| Ridge                | Raw price  | {'reg__alpha': 10.0}                                                    |  0.6589 |      5327.48 |    0.6722 |        5169.54 |         8139.36 |
+| Lasso                | Raw price  | {'reg__alpha': 1.0}                                                     |  0.6588 |      5322.04 |    0.672  |        5166    |         8141.65 |
+| Ridge                | log(price) | {'regressor__reg__alpha': 100.0}                                        |  0.5961 |      5519.37 |    0.5985 |        5511.61 |         9007.86 |
+| Linear Regression    | log(price) | Default                                                                 |  0.5959 |      5528.96 |    0.5987 |        5518.53 |         9004.9  |
+| Lasso                | log(price) | {'regressor__reg__alpha': 0.0005}                                       |  0.5944 |      5505.83 |    0.5961 |        5501.9  |         9034.17 |
+
+
+ ![Corelationpic](./images/Best_model.png)
+
+
+## Dealership Recommendations & Limitations
+
+1. **Anchor Appraisals on Mileage & Model Year Curves:** Because asking prices drop most steeply between **25,000 and 150,000 miles** and across **2011–2019+** model years (with a classic-car rebound for pre-2000 listings), use non-linear tree-based pricing models (`HistGradientBoostingRegressor`) rather than simple linear depreciation rules.
+2. **Segment High-Value Configurations Separately:** Diesel engines (`$28,947` median), pickups/trucks (`$22,990–$26,907`), and 4WD drivetrains (`$17,995`) sit in a substantially higher asking-price tier than FWD sedans (`$9,700–$10,000`) and should be appraised with configuration-specific benchmarks.
+3. **Price Non-Clean Titles & Complete Intake Data Consistently:** Rebuilt (`$10,000`) and salvage (`$7,500`) titles list well below clean-title vehicles (`$13,999`). Capturing `condition`, `drive`, and `type` consistently at intake avoids the 22%–38% missingness present in online listings.
+4. **Next Steps:** Pair listing data with actual closed transaction prices, days-on-lot, trim level, and accident/service history to measure true consumer demand and realized dealership margins.
+
+ ![Corelationpic](./images/Test_Permutation_Importance.png)
+
+ ![Corelationpic](./images/Median_AP_By_Category.png)
+
+ ![Corelationpic](./images/Median_AP_By_DT_Title.png)
+
+## Technical Setup & Execution Instructions
+
+### Prerequisites
+Python 3.10+ with `scikit-learn >= 1.3` (required for `TargetEncoder`).
+
+### Install Dependencies
+```bash
+pip install numpy pandas matplotlib seaborn scipy scikit-learn ydata-profiling tabulate
 ```
 
-Key Advantage: This system compresses sparse target-encoded vectors into 11 principal component metrics, maximizing structural alignment while maintaining excellent stability on unseen testing data ($R^2$: 0.464).
----
-
-## 📈 Strategic Business & Deployment Frameworks
-
-Based on the model coefficients and exploratory data analysis, the following actionable recommendations are provided for dealership alignment:                 
-
-
-                                    ===========================================
-                                    Used Car Dealership Inventory Optimization
-                                    ===========================================
-                                                        │
-                            ┌───────────────────────────┼───────────────────────────┐
-                            ▼                           ▼                           ▼
-                    [Core Inventory]           [Premium Trims]             [Regional Sourcing]
-                    Focus on New/Clean         Target specific types       Source truck platforms from
-                    truck configs with         with stable imports         high-volume, competitive
-                    mileage < 100k miles       (Toyota, Honda).            coastal markets (e.g., CA).
-
-1. Strategic Inventory Selection
-    The Value of Condition: Vehicles with a structural designation of "New" or "Clean" retain their resale premium at an exponential rate compared to vehicles with degraded interior/exterior conditions.
-    Brand Stability Sourcing: Prioritize buying robust import models (Toyota Camry, Honda Accord) which experience slower depreciation curves than general domestic platforms
-    Configurational Focus: Prioritize pickups and trucks (such as the Ford F-150) as they command higher transaction prices regardless of production year.
-
-   ![Vehicle sold pic](./images/vehicles_sold.png)
-
-2. Sourcing & Market Arbitration 
-    SurchargesCross-Regional Arbitrage: Source truck inventory from coastal urban hubs (e.g., California) where market volume dilutes localized pricing, and resell them in suburban or regional industrial locations where consumer demand commands higher premiums.
-
-3. Next Steps for Technical Enhancement
-    Live Data Integration: Establish real-time data streaming connections with Kaggle or live automotive listing scrapers to evaluate current inventory changes and test model drift.
-    Advanced Engine Testing: Transition from classic linear pipelines into boosted tree models (such as XGBoost, LightGBM, or CatBoost) to test if non-linear feature split dynamics yield higher predictive accuracy than the current regression benchmark.
-
----
-
-## 💻 Technical Setup & Execution Instructions
-###   Prerequisites
-Ensure your localized workstation features an active conda or standard Python development environment (Python 3.8+ recommended).
-Dependency Installation
-    Install the complete analytical stack by running the following command in your terminal:
-
-``` python
-            Bash
-            install numpy pandas matplotlib seaborn scikit-learn ydata-profiling plotly
-```
-
-Execution Notebook Context
-    Place the underlying data set inside a localized root tracking folder named data/vehicles.csv.
-
-    
-Launch your selected server interface:
-``` python
-            Bash
-            jupyter notebook
-
-``` 
-Open the main file prompt_II_project.ipynb and execute the steps sequentially to reproduce the data transformer pipelines and statistical coefficients.
+### Run the Notebook
+1. Place the dataset at `data/vehicles.csv`.
+2. Launch Jupyter:
+   ```bash
+   jupyter notebook
+   ```
+3. Open `prompt_II_project.ipynb` and run all cells sequentially to reproduce the cleaning pipeline, post-cleaning correlations, model comparison table (`results_df`), residual diagnostics, permutation importance, and asking-price visualizations.

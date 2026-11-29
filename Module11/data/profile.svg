@@ -1,0 +1,13 @@
+<svg fill="none" viewBox="0 0 600 200" width="600" height="200" xmlns="http://www.w3.org/2000/svg">
+  <foreignObject width="100%" height="100%">
+    <div xmlns="http://www.w3.org/1999/xhtml">
+      <style>
+        .box { background: #1e1e1e; color: #fff; padding: 20px; font-family: sans-serif; }
+      </style>
+      <div class="box">
+        <h1>car_resale_cleaned_profile_report.html</h1>
+        <p>This renders with custom CSS inside GitHub!</p>
+      </div>
+    </div>
+  </foreignObject>
+</svg>
