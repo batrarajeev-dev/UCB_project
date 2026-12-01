@@ -37,7 +37,7 @@ We follow the CRISP-DM framework across business understanding, data understandi
 - **Imbalance-Aware Evaluation and Tuning**:
   - **Baseline**: Majority-class prediction achieves **88.73% accuracy** but **0.00 Recall, 0.00 Precision, 0.00 F1**, and **0.50 ROC-AUC** on subscribers.
   - **Hyperparameter Tuning**: All four classifiers are tuned with 5-fold stratified `GridSearchCV` optimizing **`f1`**, including **`class_weight='balanced'`** (for Logistic Regression, Decision Tree, and SVM) to improve subscriber recall.
-  - **Accurate Timing and GitHub Charts**: Each tuned classifier records its own `refit_time_` , and Plotly EDA charts are exported as static PNGs (`images/`) so they render cleanly on GitHub.
+  - **Accurate Timing and GitHub Charts**: Each tuned classifier records its own `refit_time_`.
 
 ![EDA pic](./images/FeatureCorelationandSentinal.png)
 
@@ -67,6 +67,10 @@ We follow the CRISP-DM framework across business understanding, data understandi
 
 ![EDA pic](./images/Model_Comparison_Imbalance-Aware_Metrics(TS).png)
 
+
+### Key Subscription Drivers (Model Interpretability)
+![EDA pic](./images/Predictors_and_FeatrureImportance.png)
+
 ## Key Findings and Recommendations for the Bank
 
 ### Client and Campaign Factors Driving Subscription (from `bank-additional-full.csv`)
@@ -75,6 +79,9 @@ We follow the CRISP-DM framework across business understanding, data understandi
 - **Contact Channel**: **Cellular** calls convert at **14.74%** vs. **5.23%** for landline **telephone** (~2.8x higher).
 - **Campaign Call Fatigue**: Conversion falls steadily with repeated calls: **13.04%** (1st call) → **11.46%** (2nd) → **10.75%** (3rd) → **8.68%** (4–5 calls) → **6.32%** (6–10 calls) → **3.11%** (11+ calls).
 - **Seasonality and Macro Conditions**: Conversion is highest in **March (50.55%)**, **December (48.90%)**, **September (44.91%)**, and **October (43.87%)**, whereas **May** accounts for one-third of all calls (13,769) at just **6.43%** conversion. Lower `nr.employed` (r = -0.35), `euribor3m` (r = -0.31), and `emp.var.rate` (r = -0.30) strongly favor term-deposit subscriptions.
+
+
+
 
 ### Actionable Targeting Strategy
 1. **Rank Call Lists by Predicted Probability**: Replace a fixed 0.50 accuracy threshold with probability-ranked outreach tuned to call-center capacity and expected deposit ROI.
